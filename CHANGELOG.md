@@ -6,6 +6,34 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-02
+
+The scanner image moves to 1.15, which only updates Trivy. No input or output
+is added or removed, and the only default that changes is `scanner-version`.
+
+### Changed
+
+- Scanner image bumped to `ghcr.io/tooark/security-scanner:1.15`, the new
+  default of `scanner-version`. Trivy goes from 0.76.2 to 0.77.0; Betterleaks
+  (1.10.1) and Hadolint (2.15.1) are unchanged, and the `ark-report-tools`
+  envelope is still v1.3, so a collector behind `report-url` needs no change.
+  `ark-tools` itself is the one of 1.14: when a report or an SBOM is sent, and
+  with which credentials, is the same.
+
+  A newer Trivy can report findings the previous one did not, so a job gated
+  on `trivy-severity-fail` or `trivy-exit-code` may start failing where it
+  passed. Trivy 0.77.0 also stops silently ignoring a `trivy-ignorefile` it
+  cannot read in full: a line longer than 64 KB used to drop that line and
+  every ID after it, and now fails the scan. A workflow that needs time pins
+  `scanner-version: "1.14"`.
+
+  Released as a minor because the image moved a minor: the scanner default
+  follows the image's own versioning (see `CONTRIBUTING.md`).
+
+- `SUPPORTED-INTEGRATIONS.md` pairs `1.6.x` with the 1.15 image and marks
+  `1.5.x` as superseded; the READMEs and every workflow in `examples/` use
+  `@v1.6.0`.
+
 ## [1.5.0] - 2026-11-21
 
 The scanner image moves to 1.14, which changes how reports and SBOMs are
@@ -425,7 +453,8 @@ a tag — this content first reached consumers as part of 1.1.0.
   socket mount, unredacted Betterleaks output, and Trivy's secret scanner
   writing findings into an uploaded artifact.
 
-[Unreleased]: https://github.com/Tooark/action-security-scanner/compare/v1.5.0...HEAD
+[Unreleased]: https://github.com/Tooark/action-security-scanner/compare/v1.6.0...HEAD
+[1.6.0]: https://github.com/Tooark/action-security-scanner/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/Tooark/action-security-scanner/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/Tooark/action-security-scanner/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/Tooark/action-security-scanner/compare/v1.2.0...v1.3.0

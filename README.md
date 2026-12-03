@@ -88,7 +88,7 @@ jobs:
         with:
           fetch-depth: 0 # Betterleaks needs the full git history
 
-      - uses: Tooark/action-security-scanner@v1.5.0
+      - uses: Tooark/action-security-scanner@v1.6.0
 ```
 
 With no inputs the Action runs `full-scan` without the image step: Trivy over
@@ -101,7 +101,7 @@ To include the container image the job has just built:
 ```yaml
 - run: docker build -t "myapp:${{ github.sha }}" .
 
-- uses: Tooark/action-security-scanner@v1.5.0
+- uses: Tooark/action-security-scanner@v1.6.0
   with:
     image: "myapp:${{ github.sha }}"
     docker-socket: "true" # only when the image was built on this runner
@@ -214,7 +214,7 @@ container mount point.
 | Input             | Default                           | Notes                                                   |
 | ----------------- | --------------------------------- | ------------------------------------------------------- |
 | `scanner-image`   | `ghcr.io/tooark/security-scanner` | Change it to pull from a mirror                         |
-| `scanner-version` | `1.14`                            | Image tag. Pin it; `latest` makes runs non-reproducible |
+| `scanner-version` | `1.15`                            | Image tag. Pin it; `latest` makes runs non-reproducible |
 
 ### Trivy
 
@@ -325,7 +325,7 @@ The tool inputs map one to one to the environment variables documented in the
 
 ```yaml
 - id: scan
-  uses: Tooark/action-security-scanner@v1.5.0
+  uses: Tooark/action-security-scanner@v1.6.0
   with:
     soft-fail: "true"
 
@@ -398,7 +398,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: Tooark/action-security-scanner@v1.5.0
+      - uses: Tooark/action-security-scanner@v1.6.0
         with:
           command: filesystem-scan
 ```
@@ -422,7 +422,7 @@ the command line of `docker run` nor in the log, which prints only the names of
 the variables it took from the environment.
 
 ```yaml
-- uses: Tooark/action-security-scanner@v1.5.0
+- uses: Tooark/action-security-scanner@v1.6.0
   env:
     REPORT_TOKEN: ${{ secrets.REPORT_TOKEN }}
   with:
@@ -441,7 +441,7 @@ short commit — never the secret itself.
 Docker socket stays unmounted:
 
 ```yaml
-- uses: Tooark/action-security-scanner@v1.5.0
+- uses: Tooark/action-security-scanner@v1.6.0
   env:
     TRIVY_USERNAME: ${{ github.actor }}
     TRIVY_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
@@ -453,12 +453,12 @@ Docker socket stays unmounted:
 **Run more than one scan in a job.** Give each run its own `artifact-name`:
 
 ```yaml
-- uses: Tooark/action-security-scanner@v1.5.0
+- uses: Tooark/action-security-scanner@v1.6.0
   with:
     command: secret-scan
     artifact-name: secret-scan-reports
 
-- uses: Tooark/action-security-scanner@v1.5.0
+- uses: Tooark/action-security-scanner@v1.6.0
   with:
     command: dockerfile-lint
     dockerfile: docker/Dockerfile.worker
@@ -469,7 +469,7 @@ Docker socket stays unmounted:
 is picked up automatically — or a Betterleaks baseline:
 
 ```yaml
-- uses: Tooark/action-security-scanner@v1.5.0
+- uses: Tooark/action-security-scanner@v1.6.0
   with:
     command: secret-scan
     betterleaks-baseline: .security/betterleaks-baseline.json
