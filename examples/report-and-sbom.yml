@@ -52,7 +52,7 @@ jobs:
         run: docker build -t "myapp:$IMAGE_TAG" .
 
       - name: Full security scan
-        uses: Tooark/action-security-scanner@v1.5.0
+        uses: Tooark/action-security-scanner@v1.6.0
         env:
           # Sent to `report-url` only.
           REPORT_TOKEN: ${{ secrets.REPORT_TOKEN }}
@@ -91,7 +91,7 @@ jobs:
       packages: read
     steps:
       - name: Image scan
-        uses: Tooark/action-security-scanner@v1.5.0
+        uses: Tooark/action-security-scanner@v1.6.0
         env:
           TRIVY_USERNAME: ${{ github.actor }}
           TRIVY_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
