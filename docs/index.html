@@ -2336,7 +2336,7 @@
               </li>
               <li>
                 <strong>Restore the Trivy database</strong> —
-                <code>actions/cache/restore@v6</code>.
+                <code>actions/cache/restore</code>.
               </li>
               <li>
                 <strong>scan</strong> — chama
@@ -2346,16 +2346,24 @@
               </li>
               <li>
                 <strong>Save the Trivy database</strong> —
-                <code>actions/cache/save@v6</code>, em um passo próprio; o
+                <code>actions/cache/save</code>, em um passo próprio; o
                 motivo está em <a href="#decisoes">Decisões</a>.
               </li>
               <li>
                 <strong>Upload security reports</strong> —
-                <code>actions/upload-artifact@v7</code> sob
+                <code>actions/upload-artifact</code> sob
                 <code>always()</code>: os relatórios sobem como artifact mesmo
                 quando o scan falha.
               </li>
             </ol>
+
+            <p>
+              As três actions são pinadas pelo SHA completo do commit, não por
+              tag. Um repositório que exige SHA aplica a regra também às
+              actions que uma composite action chama: com uma tag ali, o job
+              inteiro é recusado em <em>Set up job</em>, antes de qualquer
+              passo.
+            </p>
 
             <h3>O detalhe que vale internalizar</h3>
             <p>No bloco <code>env:</code> do passo <code>scan</code>:</p>
@@ -2441,7 +2449,7 @@
               </li>
               <li>
                 <strong>Restore the Trivy database</strong> —
-                <code>actions/cache/restore@v6</code>.
+                <code>actions/cache/restore</code>.
               </li>
               <li>
                 <strong>scan</strong> — calls
@@ -2451,16 +2459,23 @@
               </li>
               <li>
                 <strong>Save the Trivy database</strong> —
-                <code>actions/cache/save@v6</code>, in a step of its own; the
+                <code>actions/cache/save</code>, in a step of its own; the
                 reason is under <a href="#decisoes">Decisions</a>.
               </li>
               <li>
                 <strong>Upload security reports</strong> —
-                <code>actions/upload-artifact@v7</code> under
+                <code>actions/upload-artifact</code> under
                 <code>always()</code>: the reports are uploaded as an artifact
                 even when the scan fails.
               </li>
             </ol>
+
+            <p>
+              The three actions are pinned to a full commit SHA, not a tag. A
+              repository that requires SHA pinning applies the rule to the
+              actions a composite action calls too: with a tag there, the whole
+              job is refused at <em>Set up job</em>, before any step runs.
+            </p>
 
             <h3>The detail worth internalising</h3>
             <p>In the <code>env:</code> block of the <code>scan</code> step:</p>

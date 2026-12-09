@@ -15,7 +15,7 @@ filled in; the `bug` template asks for exactly the fields this page indexes.
 
 | Platform                               | How it is consumed                                                                              | Status            |
 | -------------------------------------- | ----------------------------------------------------------------------------------------------- | ----------------- |
-| **GitHub Actions** — github.com        | `uses: Tooark/action-security-scanner@v1.6.0`                                                   | ✅ Supported      |
+| **GitHub Actions** — github.com        | `uses: Tooark/action-security-scanner@v1.6.1`                                                   | ✅ Supported      |
 | **Direct invocation**                  | `src/run-scanner.sh` with `ARK_*` variables                                                     | ⚠️ Best effort    |
 | **GitLab CI**                          | [`Tooark/template-security-scanner`](https://github.com/Tooark/template-security-scanner) | ➡️ Sister project |
 | Jenkins, Azure DevOps, CircleCI, Drone | —                                                                                               | ❌ Not covered    |

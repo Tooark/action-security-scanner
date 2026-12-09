@@ -88,7 +88,7 @@ jobs:
         with:
           fetch-depth: 0 # o Betterleaks precisa do history completo do git
 
-      - uses: Tooark/action-security-scanner@v1.6.0
+      - uses: Tooark/action-security-scanner@v1.6.1
 ```
 
 Sem nenhum input, a Action roda o `full-scan` sem a etapa de imagem: Trivy no
@@ -101,7 +101,7 @@ Para incluir a imagem que o job acabou de construir:
 ```yaml
 - run: docker build -t "myapp:${{ github.sha }}" .
 
-- uses: Tooark/action-security-scanner@v1.6.0
+- uses: Tooark/action-security-scanner@v1.6.1
   with:
     image: "myapp:${{ github.sha }}"
     docker-socket: "true" # só quando a imagem foi construída neste runner
@@ -328,7 +328,7 @@ documentadas no
 
 ```yaml
 - id: scan
-  uses: Tooark/action-security-scanner@v1.6.0
+  uses: Tooark/action-security-scanner@v1.6.1
   with:
     soft-fail: "true"
 
@@ -400,7 +400,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: Tooark/action-security-scanner@v1.6.0
+      - uses: Tooark/action-security-scanner@v1.6.1
         with:
           command: filesystem-scan
 ```
@@ -424,7 +424,7 @@ aparece nem na linha de comando do `docker run` nem no log, que imprime só os
 nomes das variáveis que vieram do ambiente.
 
 ```yaml
-- uses: Tooark/action-security-scanner@v1.6.0
+- uses: Tooark/action-security-scanner@v1.6.1
   env:
     REPORT_TOKEN: ${{ secrets.REPORT_TOKEN }}
   with:
@@ -443,7 +443,7 @@ e commit curto — nunca o conteúdo do secret.
 então o socket do Docker continua desmontado:
 
 ```yaml
-- uses: Tooark/action-security-scanner@v1.6.0
+- uses: Tooark/action-security-scanner@v1.6.1
   env:
     TRIVY_USERNAME: ${{ github.actor }}
     TRIVY_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
@@ -456,12 +456,12 @@ então o socket do Docker continua desmontado:
 `artifact-name`:
 
 ```yaml
-- uses: Tooark/action-security-scanner@v1.6.0
+- uses: Tooark/action-security-scanner@v1.6.1
   with:
     command: secret-scan
     artifact-name: secret-scan-reports
 
-- uses: Tooark/action-security-scanner@v1.6.0
+- uses: Tooark/action-security-scanner@v1.6.1
   with:
     command: dockerfile-lint
     dockerfile: docker/Dockerfile.worker
@@ -472,7 +472,7 @@ então o socket do Docker continua desmontado:
 repositório — ele é detectado automaticamente — ou um baseline do Betterleaks:
 
 ```yaml
-- uses: Tooark/action-security-scanner@v1.6.0
+- uses: Tooark/action-security-scanner@v1.6.1
   with:
     command: secret-scan
     betterleaks-baseline: .security/betterleaks-baseline.json
@@ -573,9 +573,11 @@ arquivos do repositório. Só as variáveis com os prefixos da própria imagem
 saem do ambiente do job para o container, pelo nome. Expressões de workflow
 chegam aos blocos `run:` via `env:`, não por interpolação de string. Os tokens
 dos workflows são escopados: `contents: read` no CI, `contents: write` só no
-job de release. A imagem de terceiro do `actionlint` está pinada por digest, e
-o Dependabot acompanha o resto. O `tests/run-scanner.test.sh` verifica a maior
-parte disso a cada commit.
+job de release. A imagem de terceiro do `actionlint` está pinada por digest. As
+actions que o `action.yml` chama estão pinadas pelo SHA do commit, então a
+Action também roda em repositório que exige SHA; o Dependabot mantém esses SHAs
+atualizados, junto com as demais referências a actions. O
+`tests/run-scanner.test.sh` verifica a maior parte disso a cada commit.
 
 ---
 
