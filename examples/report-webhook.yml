@@ -48,7 +48,7 @@ jobs:
           fetch-depth: 0
 
       - name: Full security scan
-        uses: Tooark/action-security-scanner@v1.6.0
+        uses: Tooark/action-security-scanner@v1.6.1
         env:
           REPORT_TOKEN: ${{ secrets.REPORT_TOKEN }}
           # Extra request headers, one per line, for a collector that expects
@@ -79,7 +79,7 @@ jobs:
           fetch-depth: 0
 
       - name: Secret scan
-        uses: Tooark/action-security-scanner@v1.6.0
+        uses: Tooark/action-security-scanner@v1.6.1
         env:
           REPORT_TOKEN: ${{ secrets.REPORT_TOKEN }}
           # To keep `report-url` set (for instance at the workflow level) and

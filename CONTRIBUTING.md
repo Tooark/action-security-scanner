@@ -157,7 +157,7 @@ The project follows [Semantic Versioning](https://semver.org/).
 scanner image tag it pins, and the report envelope that image writes:
 
 ```text
-COMPONENT_VERSION=1.6.0
+COMPONENT_VERSION=1.6.1
 SCANNER_IMAGE=ghcr.io/tooark/security-scanner
 SCANNER_VERSION=1.15
 REPORT_SCHEMA=ark-report-tools

@@ -268,10 +268,15 @@ runs:
           echo "restore-keys=ark-trivy-db-$ARK_SCANNER_VERSION-"
         } >>"$GITHUB_OUTPUT"
 
+    # Every action this file calls is pinned to a full commit SHA, with the
+    # release in a trailing comment that Dependabot updates along with it. A
+    # repository that requires SHA pinning applies the rule to the actions a
+    # composite action calls too, and refuses the whole job at "Set up job"
+    # when one of them is a tag.
     - name: Restore the Trivy database
       id: trivy-db
       if: ${{ steps.cache.outputs.enabled == 'true' }}
-      uses: actions/cache/restore@v6
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ${{ steps.cache.outputs.path }}
         key: ${{ steps.cache.outputs.key }}
@@ -333,14 +338,14 @@ runs:
     # the database on every run.
     - name: Save the Trivy database
       if: ${{ !cancelled() && steps.cache.outputs.enabled == 'true' && steps.trivy-db.outputs.cache-hit != 'true' }}
-      uses: actions/cache/save@v6
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ${{ steps.cache.outputs.path }}
         key: ${{ steps.cache.outputs.key }}
 
     - name: Upload security reports
       if: ${{ always() && inputs.upload-artifact == 'true' }}
-      uses: actions/upload-artifact@v7
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
         name: ${{ inputs.artifact-name }}
         path: ${{ inputs.reports-dir }}/

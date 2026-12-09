@@ -88,7 +88,7 @@ jobs:
         with:
           fetch-depth: 0 # Betterleaks needs the full git history
 
-      - uses: Tooark/action-security-scanner@v1.6.0
+      - uses: Tooark/action-security-scanner@v1.6.1
 ```
 
 With no inputs the Action runs `full-scan` without the image step: Trivy over
@@ -101,7 +101,7 @@ To include the container image the job has just built:
 ```yaml
 - run: docker build -t "myapp:${{ github.sha }}" .
 
-- uses: Tooark/action-security-scanner@v1.6.0
+- uses: Tooark/action-security-scanner@v1.6.1
   with:
     image: "myapp:${{ github.sha }}"
     docker-socket: "true" # only when the image was built on this runner
@@ -325,7 +325,7 @@ The tool inputs map one to one to the environment variables documented in the
 
 ```yaml
 - id: scan
-  uses: Tooark/action-security-scanner@v1.6.0
+  uses: Tooark/action-security-scanner@v1.6.1
   with:
     soft-fail: "true"
 
@@ -398,7 +398,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: Tooark/action-security-scanner@v1.6.0
+      - uses: Tooark/action-security-scanner@v1.6.1
         with:
           command: filesystem-scan
 ```
@@ -422,7 +422,7 @@ the command line of `docker run` nor in the log, which prints only the names of
 the variables it took from the environment.
 
 ```yaml
-- uses: Tooark/action-security-scanner@v1.6.0
+- uses: Tooark/action-security-scanner@v1.6.1
   env:
     REPORT_TOKEN: ${{ secrets.REPORT_TOKEN }}
   with:
@@ -441,7 +441,7 @@ short commit — never the secret itself.
 Docker socket stays unmounted:
 
 ```yaml
-- uses: Tooark/action-security-scanner@v1.6.0
+- uses: Tooark/action-security-scanner@v1.6.1
   env:
     TRIVY_USERNAME: ${{ github.actor }}
     TRIVY_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
@@ -453,12 +453,12 @@ Docker socket stays unmounted:
 **Run more than one scan in a job.** Give each run its own `artifact-name`:
 
 ```yaml
-- uses: Tooark/action-security-scanner@v1.6.0
+- uses: Tooark/action-security-scanner@v1.6.1
   with:
     command: secret-scan
     artifact-name: secret-scan-reports
 
-- uses: Tooark/action-security-scanner@v1.6.0
+- uses: Tooark/action-security-scanner@v1.6.1
   with:
     command: dockerfile-lint
     dockerfile: docker/Dockerfile.worker
@@ -469,7 +469,7 @@ Docker socket stays unmounted:
 is picked up automatically — or a Betterleaks baseline:
 
 ```yaml
-- uses: Tooark/action-security-scanner@v1.6.0
+- uses: Tooark/action-security-scanner@v1.6.1
   with:
     command: secret-scan
     betterleaks-baseline: .security/betterleaks-baseline.json
@@ -569,8 +569,11 @@ repository files. Only variables under the image's own prefixes leave the job
 environment for the container, by name. Workflow expressions reach `run:`
 blocks through `env:` rather than string interpolation. Workflow tokens are
 scoped: `contents: read` for CI, `contents: write` only for the release job.
-The third-party `actionlint` image is pinned by digest, and Dependabot tracks
-the rest. `tests/run-scanner.test.sh` asserts most of this on every commit.
+The third-party `actionlint` image is pinned by digest. The actions
+`action.yml` calls are pinned by commit SHA, so the Action also runs in a
+repository that requires SHA pinning; Dependabot keeps those SHAs current,
+along with every other action reference. `tests/run-scanner.test.sh` asserts
+most of this on every commit.
 
 ---
 

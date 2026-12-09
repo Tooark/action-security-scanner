@@ -50,7 +50,7 @@ jobs:
 
       - name: Full scan with every input it reads
         id: scan
-        uses: Tooark/action-security-scanner@v1.6.0
+        uses: Tooark/action-security-scanner@v1.6.1
         # Secrets, and the settings that have no input, travel as env. Only
         # variables under the image's own prefixes (TRIVY_, HADOLINT_,
         # BETTERLEAKS_, SBOM_, FULL_SCAN_, REPORT_) reach the container, and an
@@ -199,7 +199,7 @@ jobs:
       # --- inputs read by other commands --------------------------------------
 
       - name: Repository scan
-        uses: Tooark/action-security-scanner@v1.6.0
+        uses: Tooark/action-security-scanner@v1.6.1
         with:
           command: repo-scan
           # Local path or remote repository URL. Empty scans the workspace.
@@ -208,7 +208,7 @@ jobs:
           artifact-name: repo-scan-reports
 
       - name: Dockerfile lint
-        uses: Tooark/action-security-scanner@v1.6.0
+        uses: Tooark/action-security-scanner@v1.6.1
         with:
           command: dockerfile-lint
           # The one Dockerfile to lint, relative to the workspace.
@@ -216,7 +216,7 @@ jobs:
           artifact-name: dockerfile-lint-reports
 
       - name: Secret scan
-        uses: Tooark/action-security-scanner@v1.6.0
+        uses: Tooark/action-security-scanner@v1.6.1
         with:
           command: secret-scan
           # "true" scans only the working tree and skips the git history.

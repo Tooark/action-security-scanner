@@ -6,6 +6,21 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.6.1] - 2026-12-09
+
+### Fixed
+
+- The Action now runs in a repository that requires every action to be pinned
+  to a full-length commit SHA. That rule also covers the actions a composite
+  action calls, and `action.yml` called three of them by tag, so the job
+  failed at "Set up job" before any step ran, even with
+  `Tooark/action-security-scanner` itself pinned by SHA. They are now pinned to
+  the commits their tags already pointed to, so nothing else changes:
+  `actions/cache/restore` and `actions/cache/save` at v6.1.0
+  (`55cc8345863c7cc4c66a329aec7e433d2d1c52a9`), and `actions/upload-artifact`
+  at v7.0.2 (`cf430e030ddbb5b0abf93d22962f4752f3646cd9`). The scanner image
+  stays at 1.15, and no input, output or default changes.
+
 ## [1.6.0] - 2026-12-02
 
 The scanner image moves to 1.15, which only updates Trivy. No input or output
@@ -453,7 +468,8 @@ a tag — this content first reached consumers as part of 1.1.0.
   socket mount, unredacted Betterleaks output, and Trivy's secret scanner
   writing findings into an uploaded artifact.
 
-[Unreleased]: https://github.com/Tooark/action-security-scanner/compare/v1.6.0...HEAD
+[Unreleased]: https://github.com/Tooark/action-security-scanner/compare/v1.6.1...HEAD
+[1.6.1]: https://github.com/Tooark/action-security-scanner/compare/v1.6.0...v1.6.1
 [1.6.0]: https://github.com/Tooark/action-security-scanner/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/Tooark/action-security-scanner/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/Tooark/action-security-scanner/compare/v1.3.0...v1.4.0
