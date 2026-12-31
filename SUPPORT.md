@@ -34,7 +34,7 @@ Using GitLab CI? Questions about the templates go to
 Please include:
 
 - **Which scan** (`full-scan`, `secret-scan`, …).
-- **The Action tag** you pinned (e.g. `v1.0.0`) and the **scanner image tag**.
+- **The Action tag** you pinned (e.g. `v2.0.0`) and the **scanner image tag**.
 - **Which runner** — self-hosted runners behave differently for image scanning,
   caching and file ownership.
 - **The step** that reproduces it, with its `with:` and `env:`.

@@ -62,8 +62,8 @@ from [`Tooark/base-images`](https://github.com/Tooark/base-images/tree/main/secu
 
 Before proposing a new input, check that it cannot already be done by setting
 the matching environment variable as `env` on the step — the Action passes on
-every variable under the image's prefixes, so an input is a convenience for the
-settings most people touch, not the only way in.
+every variable under the image's prefixes, plus `ARK_EXIT_CODE`, so an input is
+a convenience for the settings most people touch, not the only way in.
 
 ---
 
@@ -157,11 +157,11 @@ The project follows [Semantic Versioning](https://semver.org/).
 scanner image tag it pins, and the report envelope that image writes:
 
 ```text
-COMPONENT_VERSION=1.6.1
+COMPONENT_VERSION=2.0.0
 SCANNER_IMAGE=ghcr.io/tooark/security-scanner
-SCANNER_VERSION=1.15
+SCANNER_VERSION=2.1
 REPORT_SCHEMA=ark-report-tools
-REPORT_VERSION=1.3
+REPORT_VERSION=1.4
 ```
 
 Bumping the scanner image is a three-step change: edit `VERSION` (and
@@ -201,7 +201,7 @@ Use the area as the scope when it applies:
 ```text
 feat(action): add trivy-ignorefile to the Trivy scans
 fix(runner): treat an empty path as the workspace root
-chore(version): bump the scanner image to 1.15
+chore(version): bump the scanner image to 2.1
 docs(readme): document the artifact name collision
 ```
 

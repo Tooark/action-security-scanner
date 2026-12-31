@@ -118,6 +118,16 @@ passed "the SBOM token comes from the job env, by name" "REPORT_SBOM_TOKEN"
 run_scanner ARK_COMMAND=full-scan REPORT_SBOM_URL=https://env.example/sboms
 passed "a blank report-sbom-url lets the job env through" "REPORT_SBOM_URL"
 
+# ARK_EXIT_CODE is the only way to set every tool's exit code at once, and it
+# sits in the prefix this script keeps for itself.
+run_scanner ARK_COMMAND=full-scan ARK_EXIT_CODE=0 HADOLINT_EXIT_CODE=1 \
+  ARK_IN_TRIVY_EXIT_CODE=3 ARK_SOFT_FAIL=true
+passed "ARK_EXIT_CODE comes from the job env" "ARK_EXIT_CODE"
+passed "so does the exit code of a single tool" "HADOLINT_EXIT_CODE"
+passed "trivy-exit-code is forwarded with its value" "TRIVY_EXIT_CODE=3"
+not_passed "the script's own ARK_SOFT_FAIL stays out" "ARK_SOFT_FAIL"
+not_passed "and so do the staged inputs" "ARK_IN_TRIVY_EXIT_CODE"
+
 echo
 echo "2. secrets"
 
@@ -163,7 +173,7 @@ run_scanner ARK_COMMAND=image-scan ARK_IN_IMAGE=registry.example.com/app:1 ARK_I
 runs "image-scan" "image-scan --sbom registry.example.com/app:1"
 
 run_scanner ARK_COMMAND=image-scan
-exits "image-scan without an image is refused" 1
+exits "image-scan without an image is refused" 2
 if [ -s "$argv" ]; then fail "docker ran anyway"; else ok "and docker never runs"; fi
 
 run_scanner ARK_COMMAND=filesystem-scan ARK_IN_PATH=./src
@@ -191,7 +201,7 @@ run_scanner ARK_COMMAND=full-scan ARK_IN_PATH=. "ARK_IN_EXTRA_ARGS=--skip-dirs *
 runs "extra-args are split on spaces but never globbed" "full-scan --path /workspace -- --skip-dirs * --debug"
 
 run_scanner ARK_COMMAND=deploy-to-production
-exits "an unknown command is refused" 1
+exits "an unknown command is refused" 2
 if [ -s "$argv" ]; then fail "docker ran anyway"; else ok "and docker never runs"; fi
 
 echo
@@ -219,6 +229,16 @@ if grep -qxF "exit-code=1" "$outputs"; then ok "exit-code output is 1"; else fai
 run_scanner ARK_COMMAND=secret-scan DOCKER_STUB_EXIT=1 ARK_SOFT_FAIL=true
 exits "soft-fail keeps the step green" 0
 if grep -qxF "exit-code=1" "$outputs"; then ok "and still reports exit-code=1"; else fail "soft-fail lost the exit code"; fi
+
+# 2 is a scan that did not complete. A workflow tells it from a finding by this
+# number alone, so it has to reach the step and the output as it is.
+run_scanner ARK_COMMAND=secret-scan DOCKER_STUB_EXIT=2
+exits "a scan that did not complete fails the step with 2" 2
+if grep -qxF "exit-code=2" "$outputs"; then ok "exit-code output is 2"; else fail "exit-code output is not 2"; fi
+
+run_scanner ARK_COMMAND=secret-scan DOCKER_STUB_EXIT=2 ARK_SOFT_FAIL=true
+exits "soft-fail covers it too" 0
+if grep -qxF "exit-code=2" "$outputs"; then ok "and still reports exit-code=2"; else fail "soft-fail lost the exit code"; fi
 
 run_scanner ARK_COMMAND=full-scan
 exits "a clean scan succeeds" 0

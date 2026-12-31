@@ -77,7 +77,7 @@ inputs:
   scanner-version:
     description: "Scanner image tag. Pin it; latest makes workflows non-reproducible."
     required: false
-    default: "1.15"
+    default: "2.1"
 
   # --- sbom -------------------------------------------------------------------
   sbom:
@@ -107,7 +107,7 @@ inputs:
     required: false
     default: ""
   trivy-exit-code:
-    description: "Set to 0 to disable the Trivy gate entirely."
+    description: "Exit code when the Trivy gate blocks. 0 reports without failing, for Trivy alone. Empty follows ARK_EXIT_CODE. Image default: 1."
     required: false
     default: ""
   trivy-format:
@@ -127,7 +127,7 @@ inputs:
     required: false
     default: ""
   trivy-ignorefile:
-    description: "Path to a .trivyignore file, relative to the workspace."
+    description: "Path to a .trivyignore file, relative to the workspace. A missing file fails the scan."
     required: false
     default: ""
 
@@ -151,15 +151,11 @@ inputs:
 
   # --- betterleaks ------------------------------------------------------------
   betterleaks-baseline:
-    description: "Path to a betterleaks-baseline.json file with accepted findings."
+    description: "Path to the betterleaks.json of an earlier run, whose findings are accepted. Betterleaks v2 reports only; a missing file fails the scan."
     required: false
     default: ""
   betterleaks-config:
-    description: "Path to a .betterleaks.toml file."
-    required: false
-    default: ""
-  betterleaks-format:
-    description: "Betterleaks report format: json, csv, junit, sarif or template."
+    description: "Path to a config file in the Betterleaks v2 format. Never picked up on its own; a missing file fails the scan."
     required: false
     default: ""
   betterleaks-fail-on-findings:
@@ -225,7 +221,7 @@ inputs:
 
 outputs:
   exit-code:
-    description: "Exit code of the scan. Non-zero means a failure gate tripped."
+    description: "Exit code of the scan: 0 nothing blocked, 1 a failure gate tripped, 2 the scan did not complete."
     value: ${{ steps.scan.outputs.exit-code }}
   reports-dir:
     description: "Absolute path of the directory holding the reports."
@@ -323,7 +319,6 @@ runs:
         ARK_IN_HADOLINT_LOG_MAX_FINDINGS: ${{ inputs.hadolint-log-max-findings }}
         ARK_IN_BETTERLEAKS_BASELINE: ${{ inputs.betterleaks-baseline }}
         ARK_IN_BETTERLEAKS_CONFIG: ${{ inputs.betterleaks-config }}
-        ARK_IN_BETTERLEAKS_FORMAT: ${{ inputs.betterleaks-format }}
         ARK_IN_BETTERLEAKS_FAIL_ON_FINDINGS: ${{ inputs.betterleaks-fail-on-findings }}
         ARK_IN_BETTERLEAKS_REDACT: ${{ inputs.betterleaks-redact }}
         ARK_IN_BETTERLEAKS_LOG_MAX_FINDINGS: ${{ inputs.betterleaks-log-max-findings }}

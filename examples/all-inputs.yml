@@ -50,11 +50,11 @@ jobs:
 
       - name: Full scan with every input it reads
         id: scan
-        uses: Tooark/action-security-scanner@v1.6.1
+        uses: Tooark/action-security-scanner@v2.0.0
         # Secrets, and the settings that have no input, travel as env. Only
         # variables under the image's own prefixes (TRIVY_, HADOLINT_,
-        # BETTERLEAKS_, SBOM_, FULL_SCAN_, REPORT_) reach the container, and an
-        # empty one is not passed on.
+        # BETTERLEAKS_, SBOM_, FULL_SCAN_, REPORT_) and ARK_EXIT_CODE reach the
+        # container, and an empty one is not passed on.
         env:
           # Bearer token sent to `report-url`.
           REPORT_TOKEN: ${{ secrets.REPORT_TOKEN }}
@@ -73,6 +73,14 @@ jobs:
           # REPORT_SBOM_HEADERS: "X-Project: ${{ github.repository }}"
           # Reuse the cached vulnerability database without refreshing it:
           # TRIVY_SKIP_DB_UPDATE: "true"
+          # Exit code when a gate blocks, for every tool; "0" only reports. The
+          # variable of one tool overrides it:
+          # ARK_EXIT_CODE: "0"
+          # HADOLINT_EXIT_CODE: "1"
+          # BETTERLEAKS_EXIT_CODE: "1"
+          # Accepted secrets, one `match.fingerprint` of betterleaks.json per
+          # line. The file has to exist:
+          # BETTERLEAKS_IGNORE_FILE: .security/betterleaksignore
         with:
           # --- what to run ----------------------------------------------------
           # full-scan, image-scan, filesystem-scan, config-scan, repo-scan,
@@ -102,7 +110,7 @@ jobs:
           # Change the repository to pull from a mirror.
           scanner-image: ghcr.io/tooark/security-scanner
           # Pin a tag; `latest` makes runs non-reproducible.
-          scanner-version: "1.15"
+          scanner-version: "2.1"
 
           # --- sbom -----------------------------------------------------------
           # Also write an SBOM: of the image in image-scan and in a full-scan
@@ -121,8 +129,9 @@ jobs:
           trivy-ignore-unfixed: "false"
           # Fail only on vulnerabilities that have a fix.
           trivy-ignore-unfixed-fail: "true"
-          # "0" turns the Trivy gate off.
-          trivy-exit-code: "1"
+          # Exit code when the Trivy gate blocks; "0" reports without failing,
+          # for Trivy alone. Empty follows ARK_EXIT_CODE, which is 1.
+          trivy-exit-code: ""
           # json, sarif, table, cyclonedx or spdx-json. Anything but json adds
           # a converted copy next to the JSON report.
           trivy-format: json
@@ -132,8 +141,8 @@ jobs:
           # Scan through a Trivy server. E.g. "https://trivy.example.com:4954";
           # its token goes in the TRIVY_TOKEN env.
           trivy-server: ""
-          # Empty picks up a .trivyignore at the repository root.
-          # E.g. ".security/trivyignore"
+          # Empty picks up a .trivyignore at the repository root. A path has to
+          # exist, or the scan fails. E.g. ".security/trivyignore"
           trivy-ignorefile: ""
 
           # --- hadolint -------------------------------------------------------
@@ -141,7 +150,8 @@ jobs:
           hadolint-failure-level: error
           # E.g. ".hadolint.yaml"
           hadolint-config: ""
-          # json, tty or sarif.
+          # json, tty or sarif. Anything but json adds a file next to the JSON
+          # report.
           hadolint-format: json
           # Findings itemized in the log.
           hadolint-log-max-findings: "20"
@@ -152,12 +162,13 @@ jobs:
           # Share of each secret masked in the report, 0 to 100. Lower it only
           # if the artifact is as restricted as the secrets themselves.
           betterleaks-redact: "100"
-          # Findings already accepted. E.g. ".security/betterleaks-baseline.json"
+          # The betterleaks.json of an earlier run, whose findings are accepted.
+          # A path has to exist. E.g. ".security/betterleaks-baseline.json"
           betterleaks-baseline: ""
+          # A config in the Betterleaks v2 format. A .betterleaks.toml at the
+          # repository root is not read unless it is named here.
           # E.g. ".betterleaks.toml"
           betterleaks-config: ""
-          # json, csv, junit, sarif or template.
-          betterleaks-format: json
           # Findings itemized in the log.
           betterleaks-log-max-findings: "20"
 
@@ -199,7 +210,7 @@ jobs:
       # --- inputs read by other commands --------------------------------------
 
       - name: Repository scan
-        uses: Tooark/action-security-scanner@v1.6.1
+        uses: Tooark/action-security-scanner@v2.0.0
         with:
           command: repo-scan
           # Local path or remote repository URL. Empty scans the workspace.
@@ -208,7 +219,7 @@ jobs:
           artifact-name: repo-scan-reports
 
       - name: Dockerfile lint
-        uses: Tooark/action-security-scanner@v1.6.1
+        uses: Tooark/action-security-scanner@v2.0.0
         with:
           command: dockerfile-lint
           # The one Dockerfile to lint, relative to the workspace.
@@ -216,7 +227,7 @@ jobs:
           artifact-name: dockerfile-lint-reports
 
       - name: Secret scan
-        uses: Tooark/action-security-scanner@v1.6.1
+        uses: Tooark/action-security-scanner@v2.0.0
         with:
           command: secret-scan
           # "true" scans only the working tree and skips the git history.

@@ -15,7 +15,7 @@ filled in; the `bug` template asks for exactly the fields this page indexes.
 
 | Platform                               | How it is consumed                                                                              | Status            |
 | -------------------------------------- | ----------------------------------------------------------------------------------------------- | ----------------- |
-| **GitHub Actions** — github.com        | `uses: Tooark/action-security-scanner@v1.6.1`                                                   | ✅ Supported      |
+| **GitHub Actions** — github.com        | `uses: Tooark/action-security-scanner@v2.0.0`                                                   | ✅ Supported      |
 | **Direct invocation**                  | `src/run-scanner.sh` with `ARK_*` variables                                                     | ⚠️ Best effort    |
 | **GitLab CI**                          | [`Tooark/template-security-scanner`](https://github.com/Tooark/template-security-scanner) | ➡️ Sister project |
 | Jenkins, Azure DevOps, CircleCI, Drone | —                                                                                               | ❌ Not covered    |
@@ -84,7 +84,8 @@ All seven scans are selected through the `command` input.
 | Any Trivy scan                                 | Network reach to the vulnerability database, or a `trivy-server`                    |
 
 A shallow clone is the trap worth repeating: Betterleaks walks the history, and
-with the default shallow clone it sees almost nothing **and does not complain**.
+with the default shallow clone it sees almost nothing **and does not fail**: one
+line in the log is all that says so.
 
 ---
 
@@ -92,7 +93,8 @@ with the default shallow clone it sees almost nothing **and does not complain**.
 
 | Action version      | Scanner image                          | Status     |
 | ------------------- | -------------------------------------- | ---------- |
-| `1.6.x`             | `ghcr.io/tooark/security-scanner:1.15` | Current    |
+| `2.0.x`             | `ghcr.io/tooark/security-scanner:2.1`  | Current    |
+| `1.6.x`             | `ghcr.io/tooark/security-scanner:1.15` | Superseded |
 | `1.5.x`             | `ghcr.io/tooark/security-scanner:1.14` | Superseded |
 | `1.4.x`             | `ghcr.io/tooark/security-scanner:1.13` | Superseded |
 | `1.2.x` and `1.3.x` | `ghcr.io/tooark/security-scanner:1.10` | Superseded |
@@ -102,7 +104,8 @@ with the default shallow clone it sees almost nothing **and does not complain**.
 `scripts/check-sync.sh` fails CI when the Action drifts from it. Overriding
 `scanner-version` to a tag this table does not list is allowed and occasionally
 useful, but it is unsupported: the inputs are written against the variables a
-specific image reads.
+specific image reads. A 1.x image under Action 2.x, for one, takes neither
+`ARK_EXIT_CODE` nor a Betterleaks v2 config or baseline.
 
 Releases up to `1.2.x` were published under the repository's previous name,
 `Tooark/ci-security-scanner`, and also carried the GitLab CI/CD templates.
@@ -114,9 +117,9 @@ which continues from the same history and the same tags.
 
 | Reference | Resolves to                    | Mutable            |
 | --------- | ------------------------------ | ------------------ |
-| `v1.0.0`  | Exactly that release           | No                 |
-| `v1.0`    | Newest patch of 1.0            | Yes                |
-| `v1`      | Newest release of the 1.x line | Yes                |
+| `v2.0.0`  | Exactly that release           | No                 |
+| `v2.0`    | Newest patch of 2.0            | Yes                |
+| `v2`      | Newest release of the 2.x line | Yes                |
 | `main`    | Unreleased work                | Yes — never pin it |
 
 ---
@@ -141,9 +144,8 @@ are produced by the image, not by this Action. The Action forwards the format
 inputs, tells the image the name, tag and digest it ran under, which fill the
 envelope's `image` object, and uploads whatever lands in the reports directory.
 
-The supported values of `trivy-format`, `hadolint-format`,
-`betterleaks-format` and `sbom-format` are listed in the
-[README](README.md#-inputs), which mirrors the
+The supported values of `trivy-format`, `hadolint-format` and `sbom-format` are
+listed in the [README](README.md#-inputs), which mirrors the
 [image README](https://github.com/Tooark/base-images/blob/main/security-scanner/README.md).
 
 ---

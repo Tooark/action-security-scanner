@@ -45,7 +45,7 @@ body:
     attributes:
       label: Action version
       description: The tag or commit SHA you pinned.
-      placeholder: "e.g., v1.0.0"
+      placeholder: "e.g., v2.0.0"
     validations:
       required: true
 
@@ -54,7 +54,7 @@ body:
     attributes:
       label: Scanner image tag
       description: Leave the default unless you overrode scanner-version.
-      placeholder: "e.g., ghcr.io/tooark/security-scanner:1.15"
+      placeholder: "e.g., ghcr.io/tooark/security-scanner:2.1"
     validations:
       required: true
 

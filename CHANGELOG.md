@@ -6,6 +6,91 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-31
+
+The scanner image moves to its second major, 2.1, with Betterleaks v2 and a new
+way of deciding the exit code. Read this before moving from `v1`: each item can
+change the result of a workflow that passed on 1.6.
+
+- **`trivy-exit-code: "0"` covers Trivy alone.** In `full-scan` it used to turn
+  off every gate, so a workflow that set it to get a report without failing now
+  fails on a secret or on a Dockerfile error. Use `soft-fail: "true"`, or
+  `ARK_EXIT_CODE: "0"` as `env`, and remove `trivy-exit-code`, which overrides
+  the latter.
+- **A scan that did not complete exits with `2`.** `1` is now only a tripped
+  gate. That includes a file an input names and that does not exist
+  (`trivy-ignorefile`, `betterleaks-baseline`, `betterleaks-config`): leave the
+  input empty when there is no file. On 1.6 a missing `trivy-ignorefile` failed
+  with `1`, a missing `betterleaks-baseline` was ignored, and a missing
+  `betterleaks-config` let the scan pass with no secret found: a workflow that
+  names a config should check that the path is right.
+- **Betterleaks v2 reads only v2 files, and only the ones it is given.** Convert
+  the file in `betterleaks-config`: a v1 config fails the scan. Generate the
+  baseline again: `betterleaks-baseline` takes the `betterleaks.json` of a run
+  on this version, and a v1 baseline fails the scan too. A `.betterleaksignore`
+  or `.gitleaksignore` at the repository root is no longer picked up, so the
+  secrets it accepted block again: name the file in `BETTERLEAKS_IGNORE_FILE` as
+  `env`, with v2 fingerprints in it.
+- **`betterleaks-format` is gone.** Betterleaks v2 writes only JSON. GitHub warns
+  about an input the Action does not declare and carries on, so a workflow that
+  still passes it runs, and gets `betterleaks.json`.
+- **The report envelope is `ark-report-tools` v1.4.** A collector behind
+  `report-url` has to accept it, and to read secrets in a new place: the
+  Betterleaks payload is an object with the findings under `findings`, not an
+  array.
+
+A workflow that needs time stays on `@v1.6.1`. Pinning `scanner-version: "1.15"`
+under this version is not supported.
+
+### Added
+
+- `ARK_EXIT_CODE` set as `env` reaches the image. It is the exit code of every
+  tool when it blocks, `0` for report-only, and `TRIVY_EXIT_CODE`,
+  `HADOLINT_EXIT_CODE` and `BETTERLEAKS_EXIT_CODE` override it for one tool. It
+  is the only variable of the `ARK_` prefix the Action passes on from the job,
+  besides the three of the image identity.
+- The READMEs (en, pt-BR) document the exit codes, the files Betterleaks v2 no
+  longer loads by itself, the fields that tell a clean scan from one that did
+  not run, and what `match.fingerprint` gives away in a fully redacted report,
+  with `BETTERLEAKS_FINGERPRINT_HMAC_KEY` as the way to avoid it.
+
+### Changed
+
+- Scanner image bumped to `ghcr.io/tooark/security-scanner:2.1`, the new default
+  of `scanner-version`. Betterleaks goes from 1.10.1 to 2.0.3 and Hadolint from
+  2.15.1 to 2.18.0; Trivy stays at 0.77.0. Besides the items above:
+  - every tool of `full-scan` runs to the end before the exit code is decided,
+    and a tool that failed is reported as failed, never as a clean result;
+  - `trivy-exit-code` above `1` is now the exit code of the step, where it used
+    to become `1`;
+  - `hadolint-format` works like `trivy-format`: the JSON report is always
+    written, `sarif` and `tty` add a file next to it, such as `hadolint.sarif`,
+    and the gate is the one of `hadolint-failure-level` in all three;
+  - the envelope gained `scan_status`, `exit_code` and `steps`, one entry per
+    tool with its version, its status, its gate and its number of findings.
+
+  The Trivy database cache starts cold once, because its key carries the scanner
+  tag. Newer versions of Betterleaks and Hadolint can report findings the
+  previous ones did not.
+
+  Released as a major because the image moved a major: the scanner default
+  follows the image's own versioning (see `CONTRIBUTING.md`).
+
+- The Action exits with `2`, not `1`, when it refuses to run: an unknown
+  `command`, or `image-scan` without an `image`.
+- `examples/security-scan.yml` and the README snippet that reads `exit-code` tell
+  a finding from a scan that did not complete.
+- `examples/all-inputs.yml` leaves `trivy-exit-code` empty: written out as `"1"`
+  it would override an `ARK_EXIT_CODE` set as `env`.
+- `SUPPORTED-INTEGRATIONS.md` pairs `2.0.x` with the 2.1 image and marks `1.6.x`
+  as superseded, and `SECURITY.md` adds `2.x` to the supported versions. The
+  floating tags are now `v2` and `v2.0`; `v1` and `v1.6` stay where 1.6.1 left
+  them.
+
+### Removed
+
+- `betterleaks-format` input, see above.
+
 ## [1.6.1] - 2026-12-09
 
 ### Fixed
@@ -468,7 +553,8 @@ a tag — this content first reached consumers as part of 1.1.0.
   socket mount, unredacted Betterleaks output, and Trivy's secret scanner
   writing findings into an uploaded artifact.
 
-[Unreleased]: https://github.com/Tooark/action-security-scanner/compare/v1.6.1...HEAD
+[Unreleased]: https://github.com/Tooark/action-security-scanner/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/Tooark/action-security-scanner/compare/v1.6.1...v2.0.0
 [1.6.1]: https://github.com/Tooark/action-security-scanner/compare/v1.6.0...v1.6.1
 [1.6.0]: https://github.com/Tooark/action-security-scanner/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/Tooark/action-security-scanner/compare/v1.4.0...v1.5.0
