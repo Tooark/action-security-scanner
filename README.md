@@ -18,7 +18,7 @@ A GitHub Action that runs the Tooark
 [`security-scanner`](https://github.com/Tooark/base-images/tree/main/security-scanner)
 image — **Trivy** (vulnerabilities), **Hadolint** (Dockerfile lint) and
 **Betterleaks** (secret detection) behind one `ark-tools` CLI, producing a
-single `ark-report-tools v1.3` report.
+single `ark-report-tools v1.4` report.
 
 One step gives a workflow the scan, the failure gates, a cached vulnerability
 database and the reports as an artifact.
@@ -88,7 +88,7 @@ jobs:
         with:
           fetch-depth: 0 # Betterleaks needs the full git history
 
-      - uses: Tooark/action-security-scanner@v1.6.1
+      - uses: Tooark/action-security-scanner@v2.0.0
 ```
 
 With no inputs the Action runs `full-scan` without the image step: Trivy over
@@ -101,7 +101,7 @@ To include the container image the job has just built:
 ```yaml
 - run: docker build -t "myapp:${{ github.sha }}" .
 
-- uses: Tooark/action-security-scanner@v1.6.1
+- uses: Tooark/action-security-scanner@v2.0.0
   with:
     image: "myapp:${{ github.sha }}"
     docker-socket: "true" # only when the image was built on this runner
@@ -172,9 +172,27 @@ The report and the gate are separate settings: `trivy-severity` decides what is
 written to the report, `trivy-severity-fail` what fails the job. The same split
 applies to `trivy-ignore-unfixed` and `trivy-ignore-unfixed-fail`.
 
+Every tool runs to the end before the result is decided, and the exit code
+tells a finding from a scan that did not happen:
+
+| Exit code | Meaning                                                                                           |
+| --------- | ------------------------------------------------------------------------------------------------- |
+| `0`       | Nothing blocked                                                                                   |
+| `1`       | A gate tripped                                                                                    |
+| `2`       | The scan did not complete: a tool failed, a file an input names is missing, or the usage is wrong |
+
 `soft-fail: "true"` keeps every gate but stops it from failing the step: the
 result is reported through the `exit-code` output instead, for the workflow to
-branch on.
+branch on. It covers a `2` as well, so check for it: a scan that did not
+complete says nothing about the code.
+
+The image has a switch of its own, the exit code each tool asks for.
+`trivy-exit-code` is Trivy's alone; `ARK_EXIT_CODE`, `HADOLINT_EXIT_CODE` and
+`BETTERLEAKS_EXIT_CODE` are set as `env`. `ARK_EXIT_CODE: "0"` makes every tool
+report-only, and the variable of one tool overrides it. A `0` also covers a tool
+that failed to run, and the `exit-code` output is then `0` too: only the log and
+`scan_status` in the report tell. `soft-fail` keeps that difference in the
+output, which makes it the better first choice.
 
 ---
 
@@ -214,7 +232,7 @@ container mount point.
 | Input             | Default                           | Notes                                                   |
 | ----------------- | --------------------------------- | ------------------------------------------------------- |
 | `scanner-image`   | `ghcr.io/tooark/security-scanner` | Change it to pull from a mirror                         |
-| `scanner-version` | `1.15`                            | Image tag. Pin it; `latest` makes runs non-reproducible |
+| `scanner-version` | `2.1`                             | Image tag. Pin it; `latest` makes runs non-reproducible |
 
 ### Trivy
 
@@ -226,12 +244,12 @@ Used by every command except `dockerfile-lint` and `secret-scan`.
 | `trivy-severity-fail`       | `HIGH,CRITICAL`                    | Severities that trip the gate                           |
 | `trivy-ignore-unfixed`      | `false`                            | Drop vulnerabilities without a fix from the report      |
 | `trivy-ignore-unfixed-fail` | `true`                             | Gate only on vulnerabilities that have a fix            |
-| `trivy-exit-code`           | `1`                                | `0` disables the Trivy gate                             |
+| `trivy-exit-code`           | `1`                                | `0` reports without failing, for Trivy alone            |
 | `trivy-format`              | `json`                             | `json`, `sarif`, `table`, `cyclonedx` or `spdx-json`    |
 | `trivy-scanners`            | Trivy's own                        | E.g. `vuln,secret,misconfig,license`                    |
 | `trivy-timeout`             | `10m`                              | E.g. `15m`                                              |
 | `trivy-server`              | —                                  | Trivy server endpoint; pass `TRIVY_TOKEN` through `env` |
-| `trivy-ignorefile`          | auto-detected                      | Path to a `.trivyignore` file                           |
+| `trivy-ignorefile`          | auto-detected                      | Path to a `.trivyignore` file; it has to exist          |
 
 ### Hadolint
 
@@ -244,18 +262,27 @@ Used by `dockerfile-lint` and by the lint step of `full-scan`.
 | `hadolint-format`           | `json`        | `json`, `tty` or `sarif`                                             |
 | `hadolint-log-max-findings` | `20`          | Findings itemized in the log                                         |
 
+The JSON report is always written and carries every level; `sarif` and `tty` add
+a file next to it. The gate is the same in all three.
+
 ### Betterleaks
 
 Used by `secret-scan` and by the secrets step of `full-scan`.
 
-| Input                          | Image default | Notes                                                        |
-| ------------------------------ | ------------- | ------------------------------------------------------------ |
-| `betterleaks-fail-on-findings` | `true`        | Fail when a secret is detected                               |
-| `betterleaks-redact`           | `100`         | Percentage of each secret masked in the report (`0`–`100`)   |
-| `betterleaks-baseline`         | —             | Path to a `betterleaks-baseline.json` with accepted findings |
-| `betterleaks-config`           | —             | Path to a `.betterleaks.toml` file                           |
-| `betterleaks-format`           | `json`        | `json`, `csv`, `junit`, `sarif` or `template`                |
-| `betterleaks-log-max-findings` | `20`          | Findings itemized in the log                                 |
+| Input                          | Image default | Notes                                                               |
+| ------------------------------ | ------------- | ------------------------------------------------------------------- |
+| `betterleaks-fail-on-findings` | `true`        | Fail when a secret is detected                                      |
+| `betterleaks-redact`           | `100`         | Percentage of each secret masked in the report (`0`–`100`)          |
+| `betterleaks-baseline`         | —             | Path to the `betterleaks.json` of an earlier run, accepted as known |
+| `betterleaks-config`           | —             | Path to a config file in the Betterleaks v2 format                  |
+| `betterleaks-log-max-findings` | `20`          | Findings itemized in the log                                        |
+
+Betterleaks v2 loads nothing from the repository on its own: a
+`.betterleaks.toml`, a `.gitleaks.toml` or a `.betterleaksignore` counts only
+when it is named, the first two in `betterleaks-config` and the last in
+`BETTERLEAKS_IGNORE_FILE` as `env`. The log warns about one it found and did not
+use. A named file that is missing, a v1 config or a v1 baseline fails the scan
+with exit code `2`. The report is always JSON.
 
 ### Report webhook
 
@@ -317,20 +344,23 @@ The tool inputs map one to one to the environment variables documented in the
 
 ## 📤 Outputs
 
-| Output        | Value                                                                          |
-| ------------- | ------------------------------------------------------------------------------ |
-| `exit-code`   | Exit code of the scan. Non-zero means a gate tripped or the scan itself failed |
-| `reports-dir` | Absolute path of the directory holding the reports                             |
-| `report`      | Absolute path of the consolidated `full-scan` report                           |
+| Output        | Value                                                                                     |
+| ------------- | ----------------------------------------------------------------------------------------- |
+| `exit-code`   | `0` nothing blocked, `1` a [gate](#-failure-gates) tripped, `2` the scan did not complete |
+| `reports-dir` | Absolute path of the directory holding the reports                                        |
+| `report`      | Absolute path of the consolidated `full-scan` report                                      |
 
 ```yaml
 - id: scan
-  uses: Tooark/action-security-scanner@v1.6.1
+  uses: Tooark/action-security-scanner@v2.0.0
   with:
     soft-fail: "true"
 
-- if: steps.scan.outputs.exit-code != '0'
+- if: steps.scan.outputs.exit-code == '1'
   run: echo "::warning::the security scan found something"
+
+- if: steps.scan.outputs.exit-code != '0' && steps.scan.outputs.exit-code != '1'
+  run: echo "::error::the security scan did not complete"
 ```
 
 ---
@@ -352,6 +382,12 @@ Everything lands in `reports-dir` and is uploaded as one artifact.
 The envelope is the stable format: tool output wrapped with the scan target,
 the repository, the commit and the scanner image that produced it. It is what
 `report-url` receives.
+
+An empty result can mean a clean scan or one that never ran, so the envelope says
+which: `scan_status` is `success` or `failed`, `exit_code` is the code the scan
+ended with, and `steps` has one entry per tool with its version, its status, its
+gate and its number of findings. In `betterleaks.json`, and where the envelope
+carries it, the secrets are under `findings`.
 
 `sbom: "true"` adds the SBOM as a file of its own, named after what it
 inventories:
@@ -386,8 +422,8 @@ wins.
 The container does not inherit the runner's environment, so the Action passes
 the middle tier on itself: every `TRIVY_*`, `HADOLINT_*`, `BETTERLEAKS_*`,
 `SBOM_*`, `FULL_SCAN_*` and `REPORT_*` variable it finds in the step's
-environment. Nothing else crosses over — not `GITHUB_TOKEN`, not a cloud
-credential that happens to be set in the job.
+environment, plus `ARK_EXIT_CODE`. Nothing else crosses over — not
+`GITHUB_TOKEN`, not a cloud credential that happens to be set in the job.
 
 ```yaml
 env:
@@ -398,7 +434,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: Tooark/action-security-scanner@v1.6.1
+      - uses: Tooark/action-security-scanner@v2.0.0
         with:
           command: filesystem-scan
 ```
@@ -411,18 +447,19 @@ Input values show up in the workflow log, so secrets never travel as inputs.
 Pass them as `env`, and they are forwarded to the container automatically:
 
 `TRIVY_TOKEN`, `TRIVY_USERNAME`, `TRIVY_PASSWORD`, `REPORT_TOKEN`,
-`REPORT_HEADERS`, `REPORT_SBOM_TOKEN`, `REPORT_SBOM_HEADERS`.
+`REPORT_HEADERS`, `REPORT_SBOM_TOKEN`, `REPORT_SBOM_HEADERS`,
+`BETTERLEAKS_FINGERPRINT_HMAC_KEY`.
 
-The last two are the credentials of `report-sbom-url`, and the only ones sent
-to it: an SBOM destination of its own does not receive `REPORT_TOKEN` or
-`REPORT_HEADERS`.
+`REPORT_SBOM_TOKEN` and `REPORT_SBOM_HEADERS` are the credentials of
+`report-sbom-url`, and the only ones sent to it: an SBOM destination of its own
+does not receive `REPORT_TOKEN` or `REPORT_HEADERS`.
 
 They are handed to Docker by name, not by value, so a secret appears neither in
 the command line of `docker run` nor in the log, which prints only the names of
 the variables it took from the environment.
 
 ```yaml
-- uses: Tooark/action-security-scanner@v1.6.1
+- uses: Tooark/action-security-scanner@v2.0.0
   env:
     REPORT_TOKEN: ${{ secrets.REPORT_TOKEN }}
   with:
@@ -441,7 +478,7 @@ short commit — never the secret itself.
 Docker socket stays unmounted:
 
 ```yaml
-- uses: Tooark/action-security-scanner@v1.6.1
+- uses: Tooark/action-security-scanner@v2.0.0
   env:
     TRIVY_USERNAME: ${{ github.actor }}
     TRIVY_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
@@ -453,12 +490,12 @@ Docker socket stays unmounted:
 **Run more than one scan in a job.** Give each run its own `artifact-name`:
 
 ```yaml
-- uses: Tooark/action-security-scanner@v1.6.1
+- uses: Tooark/action-security-scanner@v2.0.0
   with:
     command: secret-scan
     artifact-name: secret-scan-reports
 
-- uses: Tooark/action-security-scanner@v1.6.1
+- uses: Tooark/action-security-scanner@v2.0.0
   with:
     command: dockerfile-lint
     dockerfile: docker/Dockerfile.worker
@@ -466,10 +503,12 @@ Docker socket stays unmounted:
 ```
 
 **Accept a known finding.** Commit a `.trivyignore` at the repository root — it
-is picked up automatically — or a Betterleaks baseline:
+is picked up automatically — or a Betterleaks baseline. The baseline is the
+`betterleaks.json` of an earlier run, taken from its artifact: review it first,
+because every secret in it is accepted wherever it appears.
 
 ```yaml
-- uses: Tooark/action-security-scanner@v1.6.1
+- uses: Tooark/action-security-scanner@v2.0.0
   with:
     command: secret-scan
     betterleaks-baseline: .security/betterleaks-baseline.json
@@ -542,16 +581,20 @@ into a disclosure: `betterleaks-redact: "0"` writes detected secrets in
 cleartext, and adding `secret` to `trivy-scanners` puts Trivy's findings in the
 report. Artifacts are downloadable by everyone with read access to the
 repository, so leave redaction at its default unless the artifact destination
-is as restricted as the secrets themselves.
+is as restricted as the secrets themselves. Full redaction still leaves
+`match.fingerprint`, the plain SHA-256 of the secret, from which a short or
+common password can be guessed; the same goes for a baseline committed to the
+repository. `BETTERLEAKS_FINGERPRINT_HMAC_KEY`, a secret passed as `env`, turns
+it into a keyed hash, and a baseline then only matches under the same key.
 
-**Floating tags are mutable by design.** Each release force-moves `v1` and
-`v1.0`, so pinning either means code you have not reviewed runs in your
-workflow after the next release. `v1.0.0` is never moved, but a tag can in
+**Floating tags are mutable by design.** Each release force-moves `v2` and
+`v2.0`, so pinning either means code you have not reviewed runs in your
+workflow after the next release. `v2.0.0` is never moved, but a tag can in
 principle be rewritten by anyone with push access; a commit SHA is the only
 fully immutable reference:
 
 ```yaml
-- uses: Tooark/action-security-scanner@<commit-sha> # v1.0.0
+- uses: Tooark/action-security-scanner@<commit-sha> # v2.0.0
 ```
 
 **The reports directory is briefly world-writable.** The image drops to uid
@@ -565,13 +608,13 @@ write into it during the scan.
 `eval` appears in `src/run-scanner.sh`, but only ever iterates a hardcoded list
 of variable names — no input reaches it. Word splitting of `extra-args` is
 deliberate and runs under `set -f`, so a value like `*` cannot expand against
-repository files. Only variables under the image's own prefixes leave the job
-environment for the container, by name. Workflow expressions reach `run:`
-blocks through `env:` rather than string interpolation. Workflow tokens are
-scoped: `contents: read` for CI, `contents: write` only for the release job.
-The third-party `actionlint` image is pinned by digest. The actions
-`action.yml` calls are pinned by commit SHA, so the Action also runs in a
-repository that requires SHA pinning; Dependabot keeps those SHAs current,
+repository files. Only variables under the image's own prefixes and
+`ARK_EXIT_CODE` leave the job environment for the container, by name. Workflow
+expressions reach `run:` blocks through `env:` rather than string interpolation.
+Workflow tokens are scoped: `contents: read` for CI, `contents: write` only for
+the release job. The third-party `actionlint` image is pinned by digest. The
+actions `action.yml` calls are pinned by commit SHA, so the Action also runs in
+a repository that requires SHA pinning; Dependabot keeps those SHAs current,
 along with every other action reference. `tests/run-scanner.test.sh` asserts
 most of this on every commit.
 
@@ -584,9 +627,9 @@ tags so consumers can track a line without editing workflows on every patch:
 
 | Reference | Resolves to                    | Use when                           |
 | --------- | ------------------------------ | ---------------------------------- |
-| `v1.0.0`  | Exactly that release           | Reproducible workflows             |
-| `v1.0`    | Newest patch of 1.0            | Automatic patch updates            |
-| `v1`      | Newest release of the 1.x line | Automatic minor and patch updates  |
+| `v2.0.0`  | Exactly that release           | Reproducible workflows             |
+| `v2.0`    | Newest patch of 2.0            | Automatic patch updates            |
+| `v2`      | Newest release of the 2.x line | Automatic minor and patch updates  |
 | `main`    | Unreleased work                | Never in a workflow you care about |
 
 Dependabot keeps a pinned tag or SHA current: add the `github-actions`
@@ -622,8 +665,9 @@ on GitHub and tick **Publish this Action to the GitHub Marketplace**.
 ## 🚧 Gotchas
 
 **`fetch-depth: 0` matters for secret scanning.** Betterleaks walks the git
-history. With the default `fetch-depth: 1` of `actions/checkout` it silently
-sees almost nothing.
+history. With the default `fetch-depth: 1` of `actions/checkout` it sees almost
+nothing and the job passes; one `Shallow clone` line in the log is all that
+says so.
 
 **Scanning an image built in the same job needs the socket.** Trivy looks the
 image up in the local daemon, which the container cannot reach without

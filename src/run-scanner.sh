@@ -11,7 +11,8 @@
 set -euo pipefail
 
 log() { printf '[action-security-scanner] %s\n' "$*"; }
-die() { printf '[action-security-scanner] error: %s\n' "$*" >&2; exit 1; }
+# 2, as the image exits on invalid usage: 1 would read as a tripped gate.
+die() { printf '[action-security-scanner] error: %s\n' "$*" >&2; exit 2; }
 
 # -----------------------------------------------------------------------------
 # Container layout. The workspace is always mounted at /workspace, so every
@@ -26,7 +27,7 @@ WORKSPACE="${ARK_WORKSPACE:-${GITHUB_WORKSPACE:-$PWD}}"
 
 COMMAND="${ARK_COMMAND:-full-scan}"
 SCANNER_IMAGE="${ARK_SCANNER_IMAGE:-ghcr.io/tooark/security-scanner}"
-SCANNER_VERSION="${ARK_SCANNER_VERSION:-1.15}"
+SCANNER_VERSION="${ARK_SCANNER_VERSION:-2.1}"
 REPORTS_DIR="${ARK_REPORTS_DIR:-scan-reports}"
 
 case "$COMMAND" in
@@ -126,7 +127,7 @@ add_env_from_input \
   TRIVY_SEVERITY TRIVY_SEVERITY_FAIL TRIVY_IGNORE_UNFIXED TRIVY_IGNORE_UNFIXED_FAIL \
   TRIVY_EXIT_CODE TRIVY_FORMAT TRIVY_SCANNERS TRIVY_TIMEOUT TRIVY_SERVER TRIVY_IGNOREFILE \
   HADOLINT_FAILURE_LEVEL HADOLINT_CONFIG HADOLINT_FORMAT HADOLINT_LOG_MAX_FINDINGS \
-  BETTERLEAKS_BASELINE BETTERLEAKS_CONFIG BETTERLEAKS_FORMAT \
+  BETTERLEAKS_BASELINE BETTERLEAKS_CONFIG \
   BETTERLEAKS_FAIL_ON_FINDINGS BETTERLEAKS_REDACT BETTERLEAKS_LOG_MAX_FINDINGS \
   REPORT_URL REPORT_SBOM_URL REPORT_FAIL_ON_ERROR
 
@@ -140,8 +141,12 @@ add_env_from_input \
 #
 # Passed by name, so docker reads the value from this process: it lands neither
 # in argv, where any other process on the runner could read it, nor in the log.
+#
+# ARK_EXIT_CODE is the one ARK_ name on the list: it sets the exit code of every
+# tool at once. The rest of that prefix is this script's own (ARK_IN_*,
+# ARK_SOFT_FAIL), so it is never passed on as a whole.
 # -----------------------------------------------------------------------------
-readonly JOB_ENV_RE='^(TRIVY|HADOLINT|BETTERLEAKS|SBOM|FULL_SCAN|REPORT)_[A-Z0-9_]+$'
+readonly JOB_ENV_RE='^(ARK_EXIT_CODE|(TRIVY|HADOLINT|BETTERLEAKS|SBOM|FULL_SCAN|REPORT)_[A-Z0-9_]+)$'
 
 pass_job_env() {
   local name names passed=()

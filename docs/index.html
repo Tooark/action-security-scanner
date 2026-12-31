@@ -1573,6 +1573,14 @@
               adotar o scanner em um projeto legado sem travar todo mundo no
               primeiro dia.
             </p>
+
+            <p>
+              O número diz o que aconteceu: <code>1</code> é um portão que
+              fechou, <code>2</code> é um scan que não terminou — uma ferramenta
+              que falhou, um arquivo indicado que não existe. O segundo não diz
+              nada sobre o código, e por isso não se confunde com um resultado
+              limpo.
+            </p>
           </div>
 
           <div lang="en">
@@ -1677,6 +1685,14 @@
               <code>exit-code</code> output instead of failing the step — useful
               for adopting the scanner in a legacy project without blocking
               everyone on day one.
+            </p>
+
+            <p>
+              The number says what happened: <code>1</code> is a gate that
+              closed, <code>2</code> is a scan that did not complete — a tool
+              that failed, a named file that does not exist. The second says
+              nothing about the code, which is why it never passes for a clean
+              result.
             </p>
           </div>
         </section>
@@ -1933,7 +1949,7 @@
               <div class="row">
                 <span class="f">action.yml</span
                 ><span class="d"
-                  >A assinatura pública da API: 46 inputs, 3 outputs, 5
+                  >A assinatura pública da API: 45 inputs, 3 outputs, 5
                   passos</span
                 >
               </div>
@@ -2107,7 +2123,7 @@
               <div class="row">
                 <span class="f">action.yml</span
                 ><span class="d"
-                  >The public API signature: 46 inputs, 3 outputs, 5 steps</span
+                  >The public API signature: 45 inputs, 3 outputs, 5 steps</span
                 >
               </div>
               <div class="row">
@@ -2297,7 +2313,7 @@
 
             <h3><code>inputs:</code> — os parâmetros</h3>
             <p>
-              São 46, cada um com <code>description</code> e
+              São 45, cada um com <code>description</code> e
               <code>default</code>. Pense neles como a assinatura de função
               pública da biblioteca: é o contrato com quem consome, e mudá-los
               quebra gente.
@@ -2409,7 +2425,7 @@
 
             <h3><code>inputs:</code> — the parameters</h3>
             <p>
-              There are 46, each with a <code>description</code> and a
+              There are 45, each with a <code>description</code> and a
               <code>default</code>. Think of them as the library's public
               function signature: it is the contract with consumers, and
               changing it breaks people.
@@ -2645,8 +2661,9 @@
               precedência: percorre o ambiente do passo e repassa toda variável
               <code>TRIVY_*</code>, <code>HADOLINT_*</code>,
               <code>BETTERLEAKS_*</code>, <code>SBOM_*</code>,
-              <code>FULL_SCAN_*</code> e <code>REPORT_*</code> que não esteja
-              vazia nem anotada em <code>FORWARDED</code>. Entram aí a
+              <code>FULL_SCAN_*</code> e <code>REPORT_*</code>, mais o
+              <code>ARK_EXIT_CODE</code>, que não esteja vazia nem anotada em
+              <code>FORWARDED</code>. Entram aí a
               configuração cujo input ficou em branco e as variáveis que não têm
               input, como <code>TRIVY_SKIP_DB_UPDATE</code> ou
               <code>REPORT_METHOD</code>. Roda por último de propósito: nesse
@@ -2667,9 +2684,10 @@ DOCKER_ARGS+=(-e "$name")          <span class="c"># pass_job_env: env do job, s
               processo do script: ele não aparece na linha de comando do
               <code>docker run</code>, onde outro processo no runner poderia
               lê-lo, nem no log, que imprime apenas os nomes. Fora dos seis
-              prefixos, só atravessa o que o script nomeia um a um — metadados
-              do GitHub como <code>GITHUB_SHA</code> e
-              <code>GITHUB_REPOSITORY</code>, e a identidade da imagem.
+              prefixos, só atravessa o que o script nomeia um a um — o
+              <code>ARK_EXIT_CODE</code>, metadados do GitHub como
+              <code>GITHUB_SHA</code> e <code>GITHUB_REPOSITORY</code>, e a
+              identidade da imagem.
               <code>GITHUB_TOKEN</code> não está nessa lista, nem uma credencial
               de cloud que por acaso esteja definida no job.
             </p>
@@ -2833,8 +2851,9 @@ DOCKER_ARGS+=(-e "$name")          <span class="c"># pass_job_env: env do job, s
               environment and passes on every <code>TRIVY_*</code>,
               <code>HADOLINT_*</code>, <code>BETTERLEAKS_*</code>,
               <code>SBOM_*</code>, <code>FULL_SCAN_*</code> and
-              <code>REPORT_*</code> variable that is neither empty nor written
-              down in <code>FORWARDED</code>. That covers a setting whose input
+              <code>REPORT_*</code> variable, plus
+              <code>ARK_EXIT_CODE</code>, that is neither empty nor written down
+              in <code>FORWARDED</code>. That covers a setting whose input
               was left blank and the variables that have no input at all, such
               as <code>TRIVY_SKIP_DB_UPDATE</code> or
               <code>REPORT_METHOD</code>. It runs last on purpose: by then
@@ -2858,11 +2877,11 @@ DOCKER_ARGS+=(-e "$name")          <span class="c"># pass_job_env: job env, the 
               command line of <code>docker run</code>, where another process on
               the runner could read it, nor in the log, which prints only the
               names. Outside the six prefixes, only what the script names one by
-              one crosses over — GitHub metadata such as
-              <code>GITHUB_SHA</code> and <code>GITHUB_REPOSITORY</code>, and
-              the image identity. <code>GITHUB_TOKEN</code> is not on that list,
-              and neither is a cloud credential that happens to be set in the
-              job.
+              one crosses over — <code>ARK_EXIT_CODE</code>, GitHub metadata
+              such as <code>GITHUB_SHA</code> and
+              <code>GITHUB_REPOSITORY</code>, and the image identity.
+              <code>GITHUB_TOKEN</code> is not on that list, and neither is a
+              cloud credential that happens to be set in the job.
             </p>
 
             <div class="warn">
@@ -2903,7 +2922,7 @@ DOCKER_ARGS+=(-e "$name")          <span class="c"># pass_job_env: job env, the 
               em todo trecho de copiar e colar: os dois READMEs, o
               <code>SUPPORTED-INTEGRATIONS.md</code>, os quatro exemplos e este
               guia. Atualizar de <code>{{SCANNER_VERSION}}</code> para
-              <code>2.0</code> e esquecer o fallback, ou lançar uma versão e
+              <code>3.0</code> e esquecer o fallback, ou lançar uma versão e
               deixar um exemplo apontando para a anterior, não quebra nada na
               hora. YAML e Markdown não têm compilador; ninguém percebe.
             </p>
@@ -3024,7 +3043,7 @@ shellcheck -s bash src/run-scanner.sh scripts/*.sh tests/*.sh</code></pre>
               up in every snippet people copy: both READMEs,
               <code>SUPPORTED-INTEGRATIONS.md</code>, the four examples and this
               guide. Updating from <code>{{SCANNER_VERSION}}</code> to
-              <code>2.0</code> and forgetting the fallback, or cutting a release
+              <code>3.0</code> and forgetting the fallback, or cutting a release
               and leaving an example pointing at the previous one, breaks
               nothing on the spot. YAML and Markdown have no compiler; nobody
               notices.
@@ -3441,10 +3460,11 @@ shellcheck -s bash src/run-scanner.sh scripts/*.sh tests/*.sh</code></pre>
               <span class="label">Falha silenciosa</span>
               <p>
                 Com clone raso, o Betterleaks não vê quase nada
-                <strong>e não reclama</strong>. O job passa verde e você acha
-                que está protegido. Por isso todo exemplo que roda o Betterleaks
-                — <code>secret-scan</code> ou <code>full-scan</code> — faz o
-                checkout com <code>fetch-depth: 0</code>.
+                <strong>e não falha</strong>: deixa uma linha no log, o job
+                passa verde e você acha que está protegido. Por isso todo
+                exemplo que roda o Betterleaks — <code>secret-scan</code> ou
+                <code>full-scan</code> — faz o checkout com
+                <code>fetch-depth: 0</code>.
               </p>
             </div>
 
@@ -3580,11 +3600,11 @@ shellcheck -s bash src/run-scanner.sh scripts/*.sh tests/*.sh</code></pre>
               <span class="label">Silent failure</span>
               <p>
                 With a shallow clone, Betterleaks sees almost nothing
-                <strong>and does not complain</strong>. The job passes green and
-                you believe you are protected. That is why every example that
-                runs Betterleaks — <code>secret-scan</code> or
-                <code>full-scan</code> — checks out with
-                <code>fetch-depth: 0</code>.
+                <strong>and does not fail</strong>: it leaves one line in the
+                log, the job passes green and you believe you are protected.
+                That is why every example that runs Betterleaks —
+                <code>secret-scan</code> or <code>full-scan</code> — checks out
+                with <code>fetch-depth: 0</code>.
               </p>
             </div>
 

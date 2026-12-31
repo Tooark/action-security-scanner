@@ -27,7 +27,7 @@ Please include:
 
 - A description of the vulnerability and its impact
 - Steps to reproduce (proof of concept if possible)
-- The Action version (e.g. `v1.0.0`) and the scan it ran
+- The Action version (e.g. `v2.0.0`) and the scan it ran
 - The runner it was reproduced on, and whether it is shared
 - Your name / handle for credit (optional)
 
@@ -47,11 +47,12 @@ We follow the principles of
 
 | Version | Supported |
 | ------- | --------- |
+| `2.x`   | ✅        |
 | `1.x`   | ✅        |
 | `< 1.0` | ❌        |
 
 Security fixes land on the newest release of the supported line. The floating
-`v1` and `v1.0` tags are force-moved on each release, so a workflow pinned to
+`v2` and `v2.0` tags are force-moved on each release, so a workflow pinned to
 either picks the fix up automatically; a workflow pinned to an exact patch or
 to a commit SHA must be updated, by hand or by Dependabot.
 
@@ -111,8 +112,8 @@ it would itself disclose a live secret.
 
 ## A note on pinning
 
-Each release force-moves `v1` and `v1.0`. Pinning either means code you have
-not reviewed runs in your workflow after the next release. `v1.0.0` is never
+Each release force-moves `v2` and `v2.0`. Pinning either means code you have
+not reviewed runs in your workflow after the next release. `v2.0.0` is never
 moved, but a tag can in principle be rewritten by anyone with push access;
 `uses: Tooark/action-security-scanner@<commit-sha>` is the only fully immutable
 reference.
